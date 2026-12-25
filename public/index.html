@@ -16,7 +16,8 @@
 <body>
 <header class="top">
   <a class="brand" href="#/"><mark>სტრი</mark>ქონი</a>
-  <nav aria-label="მთავარი">
+  <button type="button" class="burger" aria-label="მენიუს გახსნა" aria-expanded="false" aria-controls="menu"><span></span></button>
+  <nav id="menu" aria-label="მთავარი">
     <a href="#/" data-tab="home">სიმღერები</a>
     <a href="#/library" data-tab="library">ბიბლიოთეკა</a>
     <a href="#/vocab" data-tab="vocab">ლექსიკონი <span id="count" class="count"></span></a>
@@ -25,6 +26,7 @@
 <main id="view" tabindex="-1"></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="js/app.js"></script>
+<script type="module" src="js/menu.js"></script>
 <script type="module" src="js/bg/background.js"></script>
 </body>
 </html>
