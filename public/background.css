@@ -23,3 +23,34 @@
   .bg-select { position: static; display: block; margin: 0 auto 24px; min-height: 44px; font-size: 1rem; }
   .has-bg3d main { padding-bottom: 40px; }
 }
+
+/* ---------- Song page in the colours of its genre ---------- */
+/* --h: hue of the surfaces, --a: hue of buttons and links, --m: hue of the sung word, --c: how colourful the surfaces are. */
+.has-bg3d:has(.song) {
+  --h: 285; --a: 285; --m: 90; --c: 1;
+  --bg: oklch(.96 calc(.014 * var(--c)) var(--h)); --surface: oklch(.99 calc(.007 * var(--c)) var(--h));
+  --ink: oklch(.26 calc(.04 * var(--c)) var(--h)); --soft: oklch(.45 calc(.045 * var(--c)) var(--h));
+  --line: oklch(.86 calc(.03 * var(--c)) var(--h)); --tint: oklch(.92 calc(.03 * var(--c)) var(--h));
+  --accent: oklch(.47 .13 var(--a)); --on-accent: oklch(.99 .005 var(--a));
+  --marker: oklch(.85 .11 var(--m)); --on-marker: oklch(.24 .04 var(--m));
+  --glass: oklch(.96 calc(.014 * var(--c)) var(--h) / .86);
+}
+@media (prefers-color-scheme: dark) {
+  .has-bg3d:has(.song) {
+    --bg: oklch(.18 calc(.032 * var(--c)) var(--h)); --surface: oklch(.245 calc(.042 * var(--c)) var(--h));
+    --ink: oklch(.95 calc(.014 * var(--c)) var(--h)); --soft: oklch(.79 calc(.034 * var(--c)) var(--h));
+    --line: oklch(.37 calc(.055 * var(--c)) var(--h)); --tint: oklch(.32 calc(.055 * var(--c)) var(--h));
+    --accent: oklch(.79 .105 var(--a)); --on-accent: oklch(.2 .04 var(--a));
+    --marker: oklch(.83 .115 var(--m)); --on-marker: oklch(.22 .04 var(--m));
+    --glass: oklch(.18 calc(.032 * var(--c)) var(--h) / .78);
+  }
+}
+.has-bg3d:has([data-theme=pop]):has(.song) { --h: 335; --a: 345; --m: 90; }
+.has-bg3d:has([data-theme=rock]):has(.song) { --h: 28; --a: 42; --m: 65; }
+.has-bg3d:has([data-theme=electronic]):has(.song) { --h: 295; --a: 325; --m: 200; }
+.has-bg3d:has([data-theme=hiphop]):has(.song) { --h: 308; --a: 305; --m: 80; }
+.has-bg3d:has([data-theme=soul]):has(.song) { --h: 350; --a: 5; --m: 60; }
+.has-bg3d:has([data-theme=jazz]):has(.song) { --h: 65; --a: 78; --m: 85; --c: .8; }
+.has-bg3d:has([data-theme=acoustic]):has(.song) { --h: 45; --a: 60; --m: 80; --c: .9; }
+.has-bg3d:has([data-theme=classical]):has(.song) { --h: 268; --a: 262; --m: 88; }
+.has-bg3d:has([data-theme=latin]):has(.song) { --h: 185; --a: 170; --m: 88; }

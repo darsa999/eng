@@ -246,3 +246,10 @@ main { max-width: none; padding-inline: var(--edge); }
   nav a { min-height: 50px; padding: 0 var(--edge); font-size: 1.05rem; border: 0; border-left: 4px solid transparent; }
   nav a[aria-current] { border-left-color: var(--accent); background: var(--tint); }
 }
+
+/* The song page keeps its original, narrower size so the background shows on both sides. */
+@media (min-width: 821px) and (min-height: 501px) {
+  main:has(> .song) { max-width: 1120px; padding-inline: 20px; }
+  .song { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 20px 44px; }
+  .lyrics { font-size: clamp(1.25rem, 2.5vw, 1.65rem); }
+}
