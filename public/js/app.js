@@ -1,6 +1,7 @@
 import * as L from './lyrics.js';
 import { songs, words, audio, LEARNED, onStoreError } from './store.js';
 import { audioPlayer, youtubePlayer } from './media.js';
+import { findTiming, isTapped } from './sync.js';
 import { demoSong, demoAudio } from './demo.js';
 import { normalize, translateWord, translateText, define, pronounce, POS } from './words.js';
 import { aiStatus, explainWord, explainLine, AI_ERRORS } from './ai.js';
@@ -371,7 +372,8 @@ function songView(root, id) {
   const paintOffset = () => { offsetText.textContent = song.offset ? `ტექსტი გადაწეულია ${song.offset > 0 ? '+' : ''}${song.offset.toFixed(1)} წმ-ით` : 'ტექსტი გადაწეული არ არის'; };
   const shift = (v) => { song.offset = Math.round(v * 10) / 10; save(); paintOffset(); };
   const syncNote = h('p', { class: 'note small', hidden: true });
-  const syncBox = h('details', {}, h('summary', {}, 'ტექსტი და ხმა არ ემთხვევა?'), h('div', {}, syncNote,
+  const fitBtn = btn('ავტომატურად მორგება', () => autoFit(true));
+  const syncBox = h('details', {}, h('summary', {}, 'ტექსტი და ხმა არ ემთხვევა?'), h('div', {}, syncNote, fitBtn,
     h('p', { class: 'small muted' }, 'დააჭირე ზუსტად მაშინ, როცა მომღერალი პირველ ხაზს იწყებს:'),
     btn('პირველი ხაზი ახლა იწყება', () => player && shift(player.time() - song.lines[0].s)),
     h('div', { class: 'row' }, btn('ტექსტი ადრე', () => shift(song.offset - 0.3)), btn('ტექსტი გვიან', () => shift(song.offset + 0.3)), offsetText)));
@@ -404,7 +406,7 @@ function songView(root, id) {
     if (taps.length === song.lines.length) endTaps(true); else markNext();
   }
   function endTaps(ok) {
-    if (ok) { song.lines = L.applyTaps(song.lines, taps); song.sync = 'line'; song.offset = 0; save(); paintOffset(); toast('დროები შენახულია. ახლა ტექსტი სიმღერას მიჰყვება.'); }
+    if (ok) { song.lines = L.applyTaps(song.lines, taps); song.sync = 'line'; song.offset = 0; song.fitState = 'tap'; syncNote.hidden = true; save(); paintOffset(); toast('დროები შენახულია. ახლა ტექსტი სიმღერას მიჰყვება.'); }
     taps = null; tapBar.hidden = true;
     drawLyrics(); paintSync();
   }
@@ -427,6 +429,32 @@ function songView(root, id) {
         const v = L.youtubeId(link.value);
         if (v) setMedia({ type: 'youtube', id: v }); else toast('ეს YouTube ვიდეოს ბმულს არ ჰგავს.');
       } }, link, h('button', { class: 'btn primary' }, 'ვიდეოს დამატება'), btn('აუდიოფაილი', () => file.click()), file, cancel ? btn('გაუქმება', cancel, 'quiet') : null));
+  }
+  const mediaKey = (m) => m.id || m.name;
+  function needsHand() {
+    syncNote.textContent = 'ზუსტად ამ ჩანაწერის დროები ბაზაში არ არის. თუ ტექსტი ცდება, გაასწორე ქვემოთ მოცემული ღილაკებით.';
+    syncNote.hidden = false; syncBox.open = true;
+  }
+  /** Look for the timing made for this very recording and switch to it. */
+  async function autoFit(asked) {
+    const m = song.media, p = player;
+    if (!p?.duration()) return;
+    fitBtn.disabled = true;
+    try {
+      const r = await findTiming(song, p.duration());
+      if (gone || player !== p || taps) return;
+      if (r.state === 'found') {
+        closePop(false);
+        Object.assign(song, { lines: r.lines, sync: r.sync, duration: r.duration, offset: 0 });
+        looped = -1; loopBtn.classList.remove('on'); loopBtn.setAttribute('aria-pressed', false);
+        drawLyrics(); paintSync(); paintOffset(); paintPlay();
+        toast('ტექსტი ავტომატურად მოერგო ამ ჩანაწერს.');
+      }
+      song.fitted = mediaKey(m); song.fitState = r.state; save();
+      if (r.state !== 'none') { syncNote.hidden = true; if (asked && r.state === 'ok') toast('ამ ჩანაწერის დროები უკვე გამოყენებულია.'); }
+      else if (asked || Math.abs(p.duration() - song.duration) > 3) needsHand();
+    } catch { if (asked && !gone) toast('ძებნა ვერ მოხერხდა. შეამოწმე ინტერნეტი და სცადე თავიდან.'); }
+    finally { fitBtn.disabled = false; }
   }
   function setMedia(m) { song.media = m; song.offset = 0; save(); mount(); }
   function paintSync() {
@@ -452,9 +480,11 @@ function songView(root, id) {
         player.rate(rate);
         const d = player.duration(), diff = d - song.duration;
         seek.max = d; tAll.textContent = mmss(d);
-        if (song.duration && Math.abs(diff) > 3 && m.type !== 'demo') {
-          syncNote.textContent = `ვიდეო და ტექსტის ვერსია ${Math.round(Math.abs(diff))} წამით განსხვავდება. შეიძლება გასწორება დასჭირდეს.`;
-          syncNote.hidden = false; syncBox.open = !song.offset;
+        if (m.type !== 'demo' && d) {
+          // Never replace times the user set by hand, or their own timed text.
+          const own = song.offset || isTapped(song) || (song.id.startsWith('own-') && song.sync !== 'none');
+          if (song.fitted !== mediaKey(m) && !own) autoFit();
+          else if (!own && song.fitState === 'none' && Math.abs(diff) > 3) needsHand();
         }
         paintPlay();
       },
